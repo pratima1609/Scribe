@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+httpx
+langdetect
+python-multipart
+openai-whisper
+sentence-transformers
+chromadb
+python-dotenv
+piper-tts

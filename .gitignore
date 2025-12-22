@@ -1,0 +1,55 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Python/venv
+.venv/
+venv/
+.python-version
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+
+#python and fastapi
+__pycache__/
+.env
+backend/.env
+frontend/.env
+rag-model/.env
+*.pyc
+*.pyo
+*.sqlite3
+*.db
+*.wav
+
+# Piper voices (large binaries)
+backend/voices/
+
+# RAG model cache
+rag-model/chroma_db/
+rag-model/__pycache__/
+
+
+
+/ISL word signs
+index.html
+index1.html

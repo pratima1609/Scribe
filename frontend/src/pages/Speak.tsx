@@ -13,6 +13,8 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
+
 interface Phrase {
   key: string;
   sign: string;
@@ -57,22 +59,57 @@ export default function Speak() {
   const [selectedPhrase, setSelectedPhrase] = useState<Phrase | null>(null);
   const [spokenText, setSpokenText] = useState<string>('');
 
-  const speakText = (text: string, phrase?: Phrase) => {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'hi' ? 'hi-IN' : 'en-US';
-      utterance.rate = 0.9;
-      
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      
-      window.speechSynthesis.speak(utterance);
+  const speakText = async (text: string, phrase?: Phrase) => {
+    const form = new FormData();
+    form.append('text', text);
+    form.append('lang', language);
+
+    const playWithSynth = () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = language === 'hi' ? 'hi-IN' : 'en-US';
+        utterance.rate = 0.9;
+        utterance.onstart = () => setIsSpeaking(true);
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+        window.speechSynthesis.speak(utterance);
+        setSpokenText(text);
+        if (phrase) setSelectedPhrase(phrase);
+        return true;
+      }
+      return false;
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/api/tts`, {
+        method: 'POST',
+        body: form,
+      });
+
+      if (!res.ok) {
+        throw new Error('tts-failed');
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onplaying = () => setIsSpeaking(true);
+      audio.onended = () => {
+        setIsSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
       setSpokenText(text);
-      if (phrase) {
-        setSelectedPhrase(phrase);
+      if (phrase) setSelectedPhrase(phrase);
+      await audio.play();
+    } catch (_) {
+      // Fallback to browser TTS
+      if (!playWithSynth()) {
+        setIsSpeaking(false);
       }
     }
   };

@@ -4,6 +4,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 interface SignDisplayProps {
   currentSign?: string;
   gloss?: string;
+  imageUrl?: string;
 }
 
 // Mock sign images - in production, these would be actual ISL images
@@ -24,7 +25,7 @@ const signImages: Record<string, string> = {
   CALL: '📞',
 };
 
-export function SignDisplay({ currentSign, gloss }: SignDisplayProps) {
+export function SignDisplay({ currentSign, gloss, imageUrl }: SignDisplayProps) {
   const { t } = useLanguage();
 
   const getSignVisual = (sign: string) => {
@@ -36,7 +37,15 @@ export function SignDisplay({ currentSign, gloss }: SignDisplayProps) {
       {currentSign ? (
         <div className="text-center animate-fade-in">
           <div className="text-[120px] lg:text-[160px] mb-6" role="img" aria-label={`ISL sign for ${currentSign}`}>
-            {getSignVisual(currentSign)}
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={`${currentSign} sign`}
+                className="mx-auto w-52 h-52 object-contain rounded-xl border border-border shadow-sm"
+              />
+            ) : (
+              getSignVisual(currentSign)
+            )}
           </div>
           <p className="text-display-md text-foreground font-semibold uppercase tracking-wide">
             {currentSign}

@@ -1,0 +1,12 @@
+chromadb
+sentence-transformers
+google-genai
+streamlit
+python-dotenv
+pillow
+numpy
+pandas
+requests
+torch
+
+
