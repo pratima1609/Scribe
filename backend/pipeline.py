@@ -73,7 +73,8 @@ class SignPipeline:
         translated = self.translator.translate(text, source=language, target=target)
         return translated or text
 
-    def process(self, audio_file: Optional[UploadFile], text: Optional[str]) -> dict:
+    def process(self, audio_file: Optional[UploadFile], text: Optional[str], 
+                apply_emotion: bool = True, emotion: Optional[str] = None) -> dict:
         if not audio_file and (not text or not text.strip()):
             raise ValueError("Either audio or text must be provided")
 
@@ -99,11 +100,29 @@ class SignPipeline:
         # RAG vector search for each gloss (batch for efficiency)
         rag_results = []
         if gloss_tokens:
-            rag_results = self.rag_engine.vector_store.batch_search(
-                queries=gloss_tokens,
-                top_k=1,
+            # Use the enhanced RAG engine with emotion support
+            rag_response = self.rag_engine.retrieve_signs(
+                user_text=gloss_input_text,
                 language=self.search_language,
+                apply_emotion=apply_emotion,
+                emotion=emotion
             )
+            
+            # Convert RAG response to expected format for compatibility
+            rag_results = []
+            for sign in rag_response.get('found_signs', []):
+                rag_results.append([{
+                    'gloss': sign['gloss'],
+                    'similarity': sign['similarity'],
+                    'illustration_url': sign['illustration_url'],
+                    'emotion_enhanced': sign.get('emotion_enhanced', False),
+                    'emotion': sign.get('emotion', None),
+                    'enhanced_image': sign.get('enhanced_image', None)
+                }])
+            
+            # Pad with empty lists for missing glosses
+            while len(rag_results) < len(gloss_tokens):
+                rag_results.append([])
 
         signs_payload = []
         for idx, gloss in enumerate(gloss_tokens):
@@ -115,6 +134,8 @@ class SignPipeline:
             exists = False
             source = "local"
             similarity = None
+            emotion_enhanced = False
+            emotion = None
 
             if asset_path:
                 image_url = f"/signs/{asset_path.name}"
@@ -127,9 +148,17 @@ class SignPipeline:
                     exists = True
                     source = "rag-local"
                 else:
-                    image_url = match.get("illustration_url")
+                    # Check if emotion enhanced image is available
+                    if match.get("emotion_enhanced") and match.get("enhanced_image"):
+                        # For now, use the original URL - in production, you'd save the enhanced image
+                        image_url = match.get("illustration_url")
+                        emotion_enhanced = True
+                        emotion = match.get("emotion")
+                        source = "rag-emotion"
+                    else:
+                        image_url = match.get("illustration_url")
+                        source = "rag-match"
                     exists = bool(image_url)
-                    source = "rag-match"
                 similarity = match.get("similarity")
 
             signs_payload.append({
@@ -138,6 +167,8 @@ class SignPipeline:
                 "exists": exists,
                 "source": source,
                 "similarity": similarity,
+                "emotion_enhanced": emotion_enhanced,
+                "emotion": emotion,
             })
 
         captions = {

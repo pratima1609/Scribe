@@ -8,5 +8,12 @@ numpy
 pandas
 requests
 torch
+# Diffusion model dependencies for emotion enhancement
+diffusers>=0.21.0
+transformers>=4.30.0
+accelerate>=0.20.0
+safetensors>=0.3.0
+# Optional: For advanced emotion detection
+opencv-python>=4.8.0
 
 

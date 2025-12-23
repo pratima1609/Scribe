@@ -98,16 +98,16 @@ class TextToGlossConverter:
         
         # Multi-word phrases (ordered by length, longest first)
         self.phrase_to_gloss = {
-            "nice to meet you": "NICE MEET YOU",
-            "good morning": "GOOD-MORNING",
-            "good night": "GOOD-NIGHT",
-            "good afternoon": "GOOD-AFTERNOON",
-            "good evening": "GOOD-EVENING",
-            "how are you": "HOW YOU",
-            "see you": "SEE YOU",
-            "i love you": "I LOVE YOU",
-            "thank you": "THANK-YOU",
-            "thank-you": "THANK-YOU",
+            "nice to meet you": ["NICE", "MEET", "YOU"],
+            "good morning": ["GOOD-MORNING"],
+            "good night": ["GOOD-NIGHT"],
+            "good afternoon": ["GOOD-AFTERNOON"],
+            "good evening": ["GOOD-EVENING"],
+            "how are you": ["HOW", "YOU"],
+            "see you": ["SEE", "YOU"],
+            "i love you": ["I", "LOVE", "YOU"],
+            "thank you": ["THANK-YOU"],
+            "thank-you": ["THANK-YOU"],
         }
         
         # Create lookup sets for faster matching
@@ -191,16 +191,14 @@ class TextToGlossConverter:
         if not text:
             return []
         
-        # Check for multi-word phrases first (longest first)
-        phrase_markers = {}
-        marker_counter = 0
-        
+        # Check for multi-word phrases first (longest first) - simple replacement
         for phrase in self.phrase_keys:
             if phrase in text:
-                marker = f"__PHRASE_{marker_counter}__"
-                phrase_markers[marker] = self.phrase_to_gloss[phrase]
-                text = text.replace(phrase, marker, 1)  # Replace only first occurrence
-                marker_counter += 1
+                gloss_list = self.phrase_to_gloss[phrase]
+                # Replace phrase with space-separated glosses
+                replacement = " ".join(gloss_list)
+                text = text.replace(phrase, replacement, 1)
+                break  # Only replace first match to avoid conflicts
         
         # Tokenize using advanced tokenization if available
         if self.use_advanced_tokenization:
@@ -215,16 +213,11 @@ class TextToGlossConverter:
             if not word:
                 continue
             
-            # Handle phrase markers
-            if word.startswith("__PHRASE_") and word.endswith("__"):
-                gloss = phrase_markers.get(word, word.upper())
-                glosses.append(gloss)
-            elif word in self.word_to_gloss:
+            if word in self.word_to_gloss:
                 glosses.append(self.word_to_gloss[word])
             else:
                 # Unknown words - convert to uppercase as gloss
-                # Remove any remaining markers
-                clean_word = word.replace("__", "").strip()
+                clean_word = word.strip()
                 if clean_word:
                     glosses.append(clean_word.upper())
         

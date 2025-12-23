@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import Landing from "./pages/Landing";
 import Translation from "./pages/Translation";
+import EmotionDemo from "./pages/EmotionDemo";
 import Speak from "./pages/Speak";
 import Emergency from "./pages/Emergency";
 import NotFound from "./pages/NotFound";
@@ -22,6 +23,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/translate" element={<Translation />} />
+            <Route path="/emotion-demo" element={<EmotionDemo />} />
             <Route path="/speak" element={<Speak />} />
             <Route path="/emergency" element={<Emergency />} />
             <Route path="*" element={<NotFound />} />

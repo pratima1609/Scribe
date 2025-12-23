@@ -26,14 +26,22 @@ class PiperTTS:
 
     def _load_voice(self, path: Path):
         if not path.exists():
-            raise FileNotFoundError(f"Piper voice not found: {path}")
-        return piper.PiperVoice.load(str(path))
+            print(f"Warning: Piper voice not found: {path}")
+            return None
+        try:
+            return piper.PiperVoice.load(str(path))
+        except Exception as e:
+            print(f"Warning: Could not load Piper voice {path}: {e}")
+            return None
 
     def synthesize(self, text: str, lang: str = "en") -> bytes:
         if not text or not text.strip():
             raise ValueError("Text is required for TTS")
 
         voice = self.hi_voice if lang == "hi" else self.en_voice
+        
+        if voice is None:
+            raise ValueError(f"TTS voice not available for language: {lang}")
 
         # Some Piper builds return bytes, others yield AudioChunk objects; normalize to bytes
         try:
@@ -84,5 +92,17 @@ class PiperTTS:
         return audio_bytes
 
 
+class MockTTS:
+    """Mock TTS service when Piper is not available"""
+    
+    def synthesize(self, text: str, lang: str = "en") -> bytes:
+        raise ValueError("TTS service not available - Piper voice files not found")
+
+
 def get_piper_service(en_path: Path, hi_path: Path) -> PiperTTS:
-    return PiperTTS(en_voice=en_path, hi_voice=hi_path)
+    try:
+        return PiperTTS(en_voice=en_path, hi_voice=hi_path)
+    except Exception as e:
+        print(f"Warning: Could not initialize Piper TTS: {e}")
+        print("TTS endpoints will return errors until voice files are provided")
+        return MockTTS()

@@ -45,7 +45,17 @@ class SignLanguageVectorStore:
         self.search_cache: Dict[str, List[Dict[str, Any]]] = {}
         self.cache_max_size = 1000  # Maximum cached queries
         
+        # Initialize performance optimizer
+        try:
+            from performance_optimizer import get_rag_optimizer
+            self.optimizer = get_rag_optimizer()
+            self.use_optimizer = False  # Temporarily disable due to recursion issue
+        except ImportError:
+            self.optimizer = None
+            self.use_optimizer = False
+        
         print(f"Vector store initialized. Collection size: {self.collection.count()}")
+        print(f"Performance optimizer: {'enabled' if self.use_optimizer else 'disabled'}")
     
     def _get_cache_key(self, query: str, top_k: int, language: Optional[str]) -> str:
         """Generate cache key for search query"""
@@ -176,6 +186,20 @@ class SignLanguageVectorStore:
         if not query or not query.strip():
             return []
         
+        # Use performance optimizer if available
+        if self.use_optimizer and self.optimizer:
+            return self.optimizer.optimize_query(
+                query, self, top_k=top_k, language=language, use_cache=use_cache
+            )
+        
+        # Fallback to original implementation
+        return self._search_original(query, top_k, language, use_cache)
+    
+    def _search_original(self, query: str, top_k: int, language: Optional[str], use_cache: bool) -> List[Dict[str, Any]]:
+        """Original search implementation (fallback)"""
+        if not query or not query.strip():
+            return []
+        
         # Check cache
         if use_cache:
             cache_key = self._get_cache_key(query, top_k, language)
@@ -234,7 +258,7 @@ class SignLanguageVectorStore:
     def batch_search(self, queries: List[str], top_k: int = config.TOP_K_RESULTS,
                     language: Optional[str] = None) -> List[List[Dict[str, Any]]]:
         """
-        Batch search for multiple queries efficiently
+        Batch search for multiple queries efficiently with performance optimization
         
         Args:
             queries: List of search queries
@@ -244,6 +268,20 @@ class SignLanguageVectorStore:
         Returns:
             List of result lists, one per query
         """
+        if not queries:
+            return []
+        
+        # Use performance optimizer if available
+        if self.use_optimizer and self.optimizer:
+            return self.optimizer.optimize_batch_query(
+                queries, self, top_k=top_k, language=language
+            )
+        
+        # Fallback to original batch implementation
+        return self._batch_search_original(queries, top_k, language)
+    
+    def _batch_search_original(self, queries: List[str], top_k: int, language: Optional[str]) -> List[List[Dict[str, Any]]]:
+        """Original batch search implementation (fallback)"""
         if not queries:
             return []
         

@@ -21,7 +21,7 @@ class SignLanguageRAG:
     5. If not found: LLM fallback for explanation
     """
     
-    def __init__(self):
+    def __init__(self, enable_emotion_enhancement: bool = True):
         """Initialize the RAG engine"""
         print("Initializing Sign Language RAG Engine...")
         
@@ -29,18 +29,37 @@ class SignLanguageRAG:
         self.vector_store = get_vector_store()
         self.llm_fallback = get_llm_fallback()
         
+        # Initialize emotion enhancer (lazy loading)
+        self.emotion_enabled = enable_emotion_enhancement
+        self._emotion_enhancer = None
+        
         print("RAG Engine initialized successfully")
         print(f"Database contains {self.vector_store.get_count()} signs")
+        print(f"Emotion enhancement: {'enabled' if self.emotion_enabled else 'disabled'}")
+    
+    def _get_emotion_enhancer(self):
+        """Lazy load emotion enhancer"""
+        if self._emotion_enhancer is None and self.emotion_enabled:
+            try:
+                from emotion_enhancer import get_emotion_enhancer
+                self._emotion_enhancer = get_emotion_enhancer()
+            except ImportError as e:
+                print(f"Warning: Could not load emotion enhancer: {e}")
+                self.emotion_enabled = False
+        return self._emotion_enhancer
     
     def retrieve_signs(self, user_text: str, language: str = config.DEFAULT_LANGUAGE,
-                       top_k: int = config.TOP_K_RESULTS) -> Dict[str, Any]:
+                       top_k: int = config.TOP_K_RESULTS, apply_emotion: bool = True,
+                       emotion: Optional[str] = None) -> Dict[str, Any]:
         """
-        Main retrieval pipeline
+        Main retrieval pipeline with emotion enhancement
         
         Args:
             user_text: Natural language text from user
             language: Target sign language
             top_k: Number of results per gloss
+            apply_emotion: Whether to apply emotion enhancement
+            emotion: Specific emotion to apply (auto-detected if None)
             
         Returns:
             Dictionary containing:
@@ -48,6 +67,7 @@ class SignLanguageRAG:
                 - glosses: List of extracted glosses
                 - results: List of retrieved signs for each gloss
                 - fallbacks: LLM responses for glosses not found
+                - emotion_enhanced: Whether emotion enhancement was applied
         """
         print(f"\n{'='*60}")
         print(f"Processing: '{user_text}'")
@@ -63,6 +83,7 @@ class SignLanguageRAG:
         print("\nStep 2 & 3: Vector Search")
         results = []
         fallbacks = []
+        emotion_enhanced_count = 0
         
         # Use batch search for better performance when multiple glosses
         if len(glosses) > 1:
@@ -81,10 +102,38 @@ class SignLanguageRAG:
                     print(f"✓ Found {len(matches)} match(es)")
                     for i, match in enumerate(matches):
                         print(f"  {i+1}. {match['gloss']} (similarity: {match['similarity']:.3f})")
+                        
+                        # Apply emotion enhancement if enabled
+                        enhanced_match = match.copy()
+                        if apply_emotion and self.emotion_enabled:
+                            enhancer = self._get_emotion_enhancer()
+                            if enhancer:
+                                try:
+                                    enhancement_result = enhancer.enhance_with_emotion(
+                                        base_image_url=match['illustration_url'],
+                                        gloss=match['gloss'],
+                                        emotion=emotion,
+                                        text=user_text,
+                                        language=language
+                                    )
+                                    enhanced_match['emotion_enhanced'] = True
+                                    enhanced_match['emotion'] = enhancement_result['emotion']
+                                    enhanced_match['enhanced_image'] = enhancement_result['image']
+                                    enhanced_match['emotion_cached'] = enhancement_result['cached']
+                                    emotion_enhanced_count += 1
+                                    print(f"    → Emotion enhanced: {enhancement_result['emotion']} ({'cached' if enhancement_result['cached'] else 'generated'})")
+                                except Exception as e:
+                                    print(f"    → Warning: Emotion enhancement failed: {e}")
+                                    enhanced_match['emotion_enhanced'] = False
+                            else:
+                                enhanced_match['emotion_enhanced'] = False
+                        else:
+                            enhanced_match['emotion_enhanced'] = False
+                        
                         results.append({
                             'query_gloss': gloss,
                             'matched': True,
-                            **match
+                            **enhanced_match
                         })
                 else:
                     # Not found or low similarity - use LLM fallback
@@ -114,10 +163,38 @@ class SignLanguageRAG:
                     print(f"✓ Found {len(matches)} match(es)")
                     for i, match in enumerate(matches):
                         print(f"  {i+1}. {match['gloss']} (similarity: {match['similarity']:.3f})")
+                        
+                        # Apply emotion enhancement if enabled
+                        enhanced_match = match.copy()
+                        if apply_emotion and self.emotion_enabled:
+                            enhancer = self._get_emotion_enhancer()
+                            if enhancer:
+                                try:
+                                    enhancement_result = enhancer.enhance_with_emotion(
+                                        base_image_url=match['illustration_url'],
+                                        gloss=match['gloss'],
+                                        emotion=emotion,
+                                        text=user_text,
+                                        language=language
+                                    )
+                                    enhanced_match['emotion_enhanced'] = True
+                                    enhanced_match['emotion'] = enhancement_result['emotion']
+                                    enhanced_match['enhanced_image'] = enhancement_result['image']
+                                    enhanced_match['emotion_cached'] = enhancement_result['cached']
+                                    emotion_enhanced_count += 1
+                                    print(f"    → Emotion enhanced: {enhancement_result['emotion']} ({'cached' if enhancement_result['cached'] else 'generated'})")
+                                except Exception as e:
+                                    print(f"    → Warning: Emotion enhancement failed: {e}")
+                                    enhanced_match['emotion_enhanced'] = False
+                            else:
+                                enhanced_match['emotion_enhanced'] = False
+                        else:
+                            enhanced_match['emotion_enhanced'] = False
+                        
                         results.append({
                             'query_gloss': gloss,
                             'matched': True,
-                            **match
+                            **enhanced_match
                         })
                 else:
                     # Not found or low similarity - use LLM fallback
@@ -141,11 +218,15 @@ class SignLanguageRAG:
             'missing_signs': fallbacks,
             'total_glosses': len(glosses),
             'found_count': len(results),
-            'missing_count': len(fallbacks)
+            'missing_count': len(fallbacks),
+            'emotion_enhanced': apply_emotion and self.emotion_enabled,
+            'emotion_enhanced_count': emotion_enhanced_count
         }
         
         print(f"\n{'='*60}")
         print(f"Results: {len(results)} found, {len(fallbacks)} missing")
+        if apply_emotion and self.emotion_enabled:
+            print(f"Emotion enhanced: {emotion_enhanced_count} signs")
         print(f"{'='*60}\n")
         
         return response
