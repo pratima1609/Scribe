@@ -28,12 +28,15 @@ LLM_MODEL = "gemini-1.5-flash"
 LLM_TEMPERATURE = 0.3
 MAX_TOKENS = 500
 
-# Search Settings
+# Search Settings - Lower threshold for better matching
 TOP_K_RESULTS = 3
-SIMILARITY_THRESHOLD = 0.6
+SIMILARITY_THRESHOLD = 0.45  # Lowered from 0.6 for more flexible matching
 
 # Paths
 DATA_DIR = str(BASE_DIR / "data")
 ILLUSTRATIONS_DIR = str(BASE_DIR / "data" / "illustrations")
+
+# ISL Signs Directory (main source of sign images)
+ISL_SIGNS_DIR = str(BASE_DIR.parent / "ISL word signs")
 
 

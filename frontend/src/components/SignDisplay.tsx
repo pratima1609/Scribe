@@ -33,33 +33,40 @@ export function SignDisplay({ currentSign, gloss, imageUrl }: SignDisplayProps) 
   };
 
   return (
-    <div className="sign-display w-full h-full min-h-[300px] lg:min-h-[400px] flex flex-col items-center justify-center p-8">
+    <div className="sign-display w-full h-full min-h-[450px] lg:min-h-[570px] flex flex-col items-center justify-center p-10">
       {currentSign ? (
         <div className="text-center animate-fade-in">
-          <div className="text-[120px] lg:text-[160px] mb-6" role="img" aria-label={`ISL sign for ${currentSign}`}>
+          <div 
+            className="text-[210px] lg:text-[270px] mb-8 transform hover:scale-105 transition-transform duration-300" 
+            role="img" 
+            aria-label={`ISL sign for ${currentSign}`}
+          >
             {imageUrl ? (
               <img
                 src={imageUrl}
                 alt={`${currentSign} sign`}
-                className="mx-auto w-52 h-52 object-contain rounded-xl border border-border shadow-sm"
+                className="mx-auto w-80 h-80 lg:w-[430px] lg:h-[430px] object-contain rounded-2xl border-2 border-border shadow-medium hover:shadow-large transition-shadow duration-300"
               />
             ) : (
               getSignVisual(currentSign)
             )}
           </div>
-          <p className="text-display-md text-foreground font-semibold uppercase tracking-wide">
+          <p className="text-display-md lg:text-display-lg text-foreground font-bold uppercase tracking-wider">
             {currentSign}
           </p>
           {gloss && (
-            <p className="text-body-md text-muted-foreground mt-2">
-              Gloss: {gloss}
+            <p className="text-body-lg text-muted-foreground mt-4 font-medium">
+              Gloss: <span className="text-foreground/80">{gloss}</span>
             </p>
           )}
         </div>
       ) : (
         <div className="text-center text-muted-foreground">
-          <Hand className="w-20 h-20 mx-auto mb-4 opacity-30" strokeWidth={1.5} />
-          <p className="text-body-lg">{t('signDisplay.placeholder')}</p>
+          <div className="w-28 h-28 mx-auto mb-6 rounded-full bg-muted/50 flex items-center justify-center">
+            <Hand className="w-14 h-14 opacity-40" strokeWidth={1.5} />
+          </div>
+          <p className="text-body-xl font-medium">{t('signDisplay.placeholder')}</p>
+          <p className="text-body-md mt-2 opacity-70">Start listening to see signs</p>
         </div>
       )}
     </div>

@@ -20,7 +20,8 @@ export function TranscriptionControls({
       {!isListening ? (
         <Button
           onClick={onStartListening}
-          size="lg"
+          variant="success"
+          size="xl"
           className="flex-1"
           aria-label={t('translation.startListening')}
         >
@@ -31,8 +32,8 @@ export function TranscriptionControls({
         <Button
           onClick={onStopListening}
           variant="destructive"
-          size="lg"
-          className="flex-1"
+          size="xl"
+          className="flex-1 animate-gentle-pulse"
           aria-label={t('translation.stopListening')}
         >
           <Square className="w-5 h-5" />

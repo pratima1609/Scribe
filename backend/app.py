@@ -26,7 +26,8 @@ from text_to_gloss import get_text_to_gloss_converter  # type: ignore
 
 from pipeline import SignPipeline
 from services.speech import WhisperTranscriber
-from services.translation import LibreTranslateClient
+from services.translation import LibreTranslateClient  # Now uses Google Translate internally
+from services.google_translate import GOOGLE_TRANSLATE_API_KEY
 from services.tts_piper import get_piper_service
 
 app = FastAPI(title="Scribe Backend", version="0.1")
@@ -70,6 +71,14 @@ async def health() -> dict:
     return {"status": "ok"}
 
 
+@app.get("/api/config")
+async def get_config() -> dict:
+    """Return frontend configuration including API keys."""
+    return {
+        "google_translate_api_key": GOOGLE_TRANSLATE_API_KEY,
+    }
+
+
 @app.post("/api/translate")
 async def translate(audio: UploadFile = File(None), text: str = Form(None)):
     try:
@@ -102,5 +111,5 @@ if __name__ == "__main__":
         "app:app",
         host="0.0.0.0",
         port=int(os.getenv("PORT", 8000)),
-        reload=True,
+        reload=False,  # Disabled on Windows to avoid multiprocessing issues
     )

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Hand, ArrowLeft, Volume2, Heart, Shield, MessageCircle, Send } from 'lucide-react';
+import { Hand, ArrowLeft, Volume2, Heart, Shield, MessageCircle, Send, Mic } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -21,10 +21,11 @@ interface Phrase {
   gloss: string;
 }
 
-const categories: Record<string, { icon: React.ReactNode; colorClass: string; phrases: Phrase[] }> = {
+const categories: Record<string, { icon: React.ReactNode; colorClass: string; bgClass: string; phrases: Phrase[] }> = {
   communication: {
     icon: <MessageCircle className="w-5 h-5" />,
-    colorClass: 'border-primary/30 hover:border-primary hover:bg-primary/5',
+    colorClass: 'border-primary/30 hover:border-primary/60 hover:bg-primary/5',
+    bgClass: 'bg-primary/5',
     phrases: [
       { key: 'phrase.iAmDeaf', sign: 'DEAF', gloss: 'DEAF I' },
       { key: 'phrase.speakSlowly', sign: 'SLOW', gloss: 'SLOW SPEAK PLEASE' },
@@ -33,7 +34,8 @@ const categories: Record<string, { icon: React.ReactNode; colorClass: string; ph
   },
   medical: {
     icon: <Heart className="w-5 h-5" />,
-    colorClass: 'border-destructive/30 hover:border-destructive hover:bg-destructive/5',
+    colorClass: 'border-destructive/30 hover:border-destructive/60 hover:bg-destructive/5',
+    bgClass: 'bg-destructive/5',
     phrases: [
       { key: 'phrase.needHelp', sign: 'HELP', gloss: 'HELP NEED' },
       { key: 'phrase.callAmbulance', sign: 'AMBULANCE', gloss: 'AMBULANCE CALL' },
@@ -42,7 +44,8 @@ const categories: Record<string, { icon: React.ReactNode; colorClass: string; ph
   },
   safety: {
     icon: <Shield className="w-5 h-5" />,
-    colorClass: 'border-warning/30 hover:border-warning hover:bg-warning/5',
+    colorClass: 'border-warning/30 hover:border-warning/60 hover:bg-warning/5',
+    bgClass: 'bg-warning/5',
     phrases: [
       { key: 'phrase.inDanger', sign: 'DANGER', gloss: 'DANGER I' },
       { key: 'phrase.callPolice', sign: 'POLICE', gloss: 'POLICE CALL' },
@@ -136,23 +139,24 @@ export default function Speak() {
         Skip to main content
       </a>
 
-      {/* Header */}
-      <header className="w-full py-3 px-4 lg:px-6 border-b border-border bg-primary/5 shrink-0">
-        <div className="container flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      {/* Header - Compact and clean */}
+      <header className="w-full py-4 px-4 lg:px-8 border-b border-border bg-card/50 shrink-0">
+        <div className="w-full flex items-center justify-between">
+          <div className="flex items-center gap-4">
             <Button 
               variant="ghost" 
               size="icon" 
               onClick={() => navigate('/translate')}
               aria-label={t('speakForMe.back')}
+              className="hover:bg-primary/10"
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <Hand className="w-5 h-5 text-primary-foreground" />
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-soft">
+                <Hand className="w-6 h-6 text-primary-foreground" />
               </div>
-              <span className="text-lg font-bold text-foreground">SCRIBE</span>
+              <span className="text-xl font-bold text-foreground tracking-tight">SCRIBE</span>
             </div>
           </div>
           
@@ -160,128 +164,168 @@ export default function Speak() {
         </div>
       </header>
 
-      {/* Main content - Single frame, no scroll */}
+      {/* Main content - Priority: Spoken text > Quick phrases > Custom input */}
       <main id="main-content" className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        {/* Left Panel - Spoken text display */}
-        <div className="lg:w-[45%] p-4 lg:p-6 flex flex-col bg-muted/30 shrink-0">
+        
+        {/* LEFT: Spoken Text Display - PRIORITY AREA (55%) */}
+        <div className="lg:w-[55%] p-6 lg:p-10 flex flex-col bg-gradient-to-br from-primary/5 via-background to-accent/10 shrink-0">
           <div className="flex-1 flex items-center justify-center">
             {spokenText ? (
-              <div className="w-full max-w-md p-6 bg-card rounded-2xl text-center border-2 border-primary/20 shadow-lg animate-fade-in">
-                <div className="flex items-center justify-center gap-2 mb-4">
-                  <Volume2 className={`w-6 h-6 text-primary ${isSpeaking ? 'animate-pulse' : ''}`} />
-                  <span className="text-body-md text-muted-foreground font-medium">
+              <div className="spoken-text-display w-full max-w-lg text-center animate-fade-in">
+                {/* Speaking indicator */}
+                <div className="flex items-center justify-center gap-3 mb-6">
+                  <div className={`relative ${isSpeaking ? 'animate-gentle-pulse' : ''}`}>
+                    <Volume2 className={`w-8 h-8 text-primary ${isSpeaking ? 'text-success' : ''}`} />
+                    {isSpeaking && (
+                      <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-success"></span>
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-body-lg text-muted-foreground font-semibold">
                     {isSpeaking ? t('speakForMe.speaking') : t('speakForMe.lastSpoken')}
                   </span>
                 </div>
-                <p className="text-display-lg text-foreground font-bold leading-tight">
+                
+                {/* Main spoken text - HIGH VISIBILITY */}
+                <p className="text-display-lg lg:text-display-xl text-foreground font-bold leading-tight tracking-tight">
                   {spokenText}
                 </p>
               </div>
             ) : (
-              <div className="text-center text-muted-foreground">
-                <Volume2 className="w-16 h-16 mx-auto mb-4 opacity-30" />
-                <p className="text-body-lg">{t('speakForMe.subtitle')}</p>
+              <div className="text-center text-muted-foreground p-8">
+                <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-muted/50 flex items-center justify-center">
+                  <Mic className="w-12 h-12 opacity-40" />
+                </div>
+                <p className="text-body-xl font-medium">{t('speakForMe.subtitle')}</p>
+                <p className="text-body-md mt-2 opacity-70">Select a phrase or type your message</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Right Panel - Controls */}
-        <div className="flex-1 lg:w-[55%] p-4 lg:p-6 flex flex-col gap-4 border-t lg:border-t-0 lg:border-l border-border">
-          {/* Title */}
+        {/* RIGHT: Controls Panel (45%) */}
+        <div className="flex-1 lg:w-[45%] p-5 lg:p-8 flex flex-col gap-5 border-t lg:border-t-0 lg:border-l border-border bg-card/30 overflow-auto">
+          
+          {/* Section Title */}
           <div className="shrink-0">
-            <h1 className="text-display-sm text-foreground mb-1 flex items-center gap-2">
-              <Volume2 className="w-6 h-6 text-primary" />
+            <h1 className="text-display-sm text-foreground flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                <Volume2 className="w-5 h-5 text-primary" />
+              </div>
               {t('speakForMe.title')}
             </h1>
           </div>
 
-          {/* Category & Quick Phrases - Compact */}
-          <div className="flex gap-4 shrink-0">
-            <div className="w-1/3">
-              <label className="text-body-sm font-medium text-foreground mb-1 block">
+          {/* Quick Phrases Section - EMPHASIZED */}
+          <div className="flex-1 flex flex-col gap-4">
+            {/* Category Selector */}
+            <div className="flex items-center gap-4">
+              <label className="text-body-md font-semibold text-foreground shrink-0">
                 {t('speakForMe.selectCategory')}
               </label>
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="w-full bg-background">
+                <SelectTrigger className="flex-1 bg-background border-2 hover:border-primary/40 transition-all duration-250">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-popover">
+                <SelectContent className="bg-popover border-2">
                   <SelectItem value="communication">
-                    <div className="flex items-center gap-2">
-                      <MessageCircle className="w-4 h-4" />
-                      {t('emergency.communication')}
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <MessageCircle className="w-4 h-4 text-primary" />
+                      </div>
+                      <span className="font-medium">{t('emergency.communication')}</span>
                     </div>
                   </SelectItem>
                   <SelectItem value="medical">
-                    <div className="flex items-center gap-2">
-                      <Heart className="w-4 h-4" />
-                      {t('emergency.medical')}
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center">
+                        <Heart className="w-4 h-4 text-destructive" />
+                      </div>
+                      <span className="font-medium">{t('emergency.medical')}</span>
                     </div>
                   </SelectItem>
                   <SelectItem value="safety">
-                    <div className="flex items-center gap-2">
-                      <Shield className="w-4 h-4" />
-                      {t('emergency.safety')}
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-warning/10 flex items-center justify-center">
+                        <Shield className="w-4 h-4 text-warning" />
+                      </div>
+                      <span className="font-medium">{t('emergency.safety')}</span>
                     </div>
                   </SelectItem>
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Quick Phrase Buttons - Large touch targets */}
             <div className="flex-1">
-              <label className="text-body-sm font-medium text-foreground mb-1 block">
+              <label className="text-body-sm font-semibold text-muted-foreground mb-3 block uppercase tracking-wider">
                 {t('speakForMe.quickPhrases')}
               </label>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 gap-3">
                 {currentPhrases.map((phrase) => (
                   <button
                     key={phrase.key}
                     onClick={() => handlePhraseClick(phrase)}
                     disabled={isSpeaking}
-                    className={`px-3 py-2 rounded-lg border-2 transition-all disabled:opacity-50 flex items-center gap-2 text-body-sm font-medium ${currentCategory.colorClass} ${
-                      selectedPhrase?.key === phrase.key ? 'ring-2 ring-primary bg-primary/10' : ''
-                    }`}
+                    className={`
+                      phrase-btn flex items-center justify-between
+                      ${currentCategory.colorClass}
+                      ${selectedPhrase?.key === phrase.key ? 'phrase-btn-selected' : ''}
+                      disabled:opacity-50 disabled:cursor-not-allowed
+                    `}
                   >
-                    <span className="text-foreground">{t(phrase.key)}</span>
-                    <Volume2 className={`w-4 h-4 text-muted-foreground ${
-                      isSpeaking && selectedPhrase?.key === phrase.key ? 'animate-pulse text-primary' : ''
-                    }`} />
+                    <span className="text-foreground text-body-lg">{t(phrase.key)}</span>
+                    <div className={`
+                      w-10 h-10 rounded-lg flex items-center justify-center
+                      ${selectedPhrase?.key === phrase.key ? 'bg-primary/20' : 'bg-muted/50'}
+                      transition-all duration-250
+                    `}>
+                      <Volume2 className={`w-5 h-5 ${
+                        isSpeaking && selectedPhrase?.key === phrase.key 
+                          ? 'text-success animate-pulse' 
+                          : 'text-muted-foreground'
+                      }`} />
+                    </div>
                   </button>
                 ))}
               </div>
             </div>
+
+            {/* Custom Text Input - DE-EMPHASIZED (smaller, less prominent) */}
+            <div className="custom-input-area shrink-0">
+              <label className="text-body-sm font-medium text-muted-foreground mb-2 flex items-center gap-2">
+                <MessageCircle className="w-4 h-4" />
+                {t('speakForMe.customLabel')}
+              </label>
+              <div className="flex gap-3">
+                <Textarea
+                  value={customText}
+                  onChange={(e) => setCustomText(e.target.value)}
+                  placeholder={t('speakForMe.customPlaceholder')}
+                  className="flex-1 bg-background resize-none text-body-md border border-border/60 focus:border-primary/50 focus:ring-1 focus:ring-primary/20 rounded-xl min-h-[60px] max-h-[80px]"
+                  maxLength={200}
+                />
+                <Button
+                  onClick={handleCustomSpeak}
+                  disabled={!customText.trim() || isSpeaking}
+                  size="lg"
+                  className="shrink-0 px-6"
+                >
+                  <Send className="w-5 h-5" />
+                </Button>
+              </div>
+            </div>
           </div>
 
-          {/* Custom Text Input - HIGHLIGHTED */}
-          <div className="flex-1 flex flex-col gap-3 p-4 rounded-2xl border-2 border-primary bg-primary/5 shadow-[0_0_20px_hsl(var(--primary)/0.15)]">
-            <label className="text-body-md font-semibold text-foreground flex items-center gap-2">
-              <MessageCircle className="w-5 h-5 text-primary" />
-              {t('speakForMe.customLabel')}
-            </label>
-            <Textarea
-              value={customText}
-              onChange={(e) => setCustomText(e.target.value)}
-              placeholder={t('speakForMe.customPlaceholder')}
-              className="flex-1 bg-background resize-none text-body-lg border-2 border-primary/30 focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-xl"
-              maxLength={300}
-            />
-            <Button
-              onClick={handleCustomSpeak}
-              disabled={!customText.trim() || isSpeaking}
-              className="w-full"
-              size="lg"
-            >
-              <Send className="w-5 h-5" />
-              {isSpeaking ? t('speakForMe.speaking') : t('speakForMe.speakNow')}
-            </Button>
-          </div>
-
-          {/* Back button - Compact */}
-          <div className="shrink-0">
+          {/* Back button */}
+          <div className="shrink-0 pt-2">
             <Button
               variant="outline"
-              size="default"
+              size="sm"
               onClick={() => navigate('/translate')}
+              className="text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="w-4 h-4" />
               {t('speakForMe.back')}
